@@ -1281,6 +1281,7 @@ void
 free_spiro(spiro_seg *s)
 {
     if (s) free(s);
+    s = NULL;
 }
 
 LS_DLL_EXPORT

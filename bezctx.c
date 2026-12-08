@@ -67,6 +67,7 @@ LS_DLL_EXPORT ls_bezctx *new_ls_bezctx(int max, int ncq) {
 LS_DLL_EXPORT void free_ls_bezctx(ls_bezctx *bd) {
     free(bd->cd);
     free(bd);
+    bd = NULL;
 }
 
 static int prep_row_bc(ls_bezctx *bd) {
