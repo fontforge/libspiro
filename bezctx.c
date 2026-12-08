@@ -53,6 +53,7 @@ LS_DLL_EXPORT ls_bezctx *new_ls_bezctx(int max, int ncq) {
 	printf("error: new_ls_bezctx() memory\n");
 #endif
 	free(r);
+	return NULL;
     } else {
 	r->l = 0;
 	r->max = max;
