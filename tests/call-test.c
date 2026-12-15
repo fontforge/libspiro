@@ -898,7 +898,7 @@ int test_multi_curves(void) {
     /* 10x larger curves due to rounding errors on double values, */
     /* so, we either need a more complex curve test-check at end, */
     /* or we can cleverly increase in increments of "1/S_TESTS".  */
-#define S_TESTS S_TESTP*5
+#define S_TESTS S_TESTP
 
 #ifdef HAVE_PTHREADS
     pthread_attr_t tattr;

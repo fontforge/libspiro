@@ -45,7 +45,7 @@ m4_define([spiro_version],[spiro_major_version.spiro_minor_version])
 #  spiro_age = 0
 #
 m4_define([spiro_current], [1])
-m4_define([spiro_revision],[5])
+m4_define([spiro_revision],[6])
 m4_define([spiro_age],     [0])
 m4_define([spiro_libver],[spiro_current:spiro_revision:spiro_age])
 
@@ -113,13 +113,30 @@ fi
 #-------------------------------------------
 # Check for C99 hypot. Error if none found.
 # Older compilers will have to set/use C99.
-AC_CHECK_FUNCS(hypot, ,[AC_MSG_FAILURE([ERROR: hypot() required but not found.],[1])])
+AC_CHECK_FUNCS([hypot], ,[AC_MSG_FAILURE([ERROR: hypot() required but not found.],[1])])
+
+#-------------------------------------------
+# Check for sincos() and provide as optional
+# choice, but select sin()&cos() as default.
+fsincos=no
+AC_ARG_ENABLE([sincos],AS_HELP_STRING([--enable-sincos],[Use sincos() instead of sin() and cos().]),
+  [case "${enableval}" in
+    true) fsincos=yes ;;
+    yes)  fsincos=yes ;;
+    no)    fsincos=no ;;
+    false) fsincos=no ;;
+    *) AC_MSG_ERROR([bad value ${enableval} for --enable-sincos]) ;;
+   esac],[fsincos=no])
+if test x"${fsincos}" = xyes; then
+  AC_CHECK_FUNCS([sincos], ,[AC_MSG_FAILURE([ERROR: sincos() requested but not found.],[1])])
+  AC_DEFINE(WANT_SIN_COS,[1],[Use separate sin(),cos() instead of sincos().])
+fi
 
 #-------------------------------------------
 # Check for C99 isfinite or finite. Use one.
 math_isfinite=no
 math_finite=no
-AC_CHECK_FUNCS(isfinite,
+AC_CHECK_FUNCS([isfinite],
   [AC_DEFINE(HAVE_ISFINITE, 1)
    math_isfinite=true],
   [AC_LINK_IFELSE(
@@ -177,7 +194,7 @@ fi
 # have it), but libspiro doesn't require it.
 AC_CHECK_HEADER([pthread.h],[havepthreads=true]
   AC_DEFINE(HAVE_PTHREADS,[1],[Have pthreads.h. Do multi-user check in call-test.]),
-  [have_pthreads = xfalse])
+  [havepthreads=false])
 AM_CONDITIONAL([WANTPTHREADS],[test x$havepthreads = xtrue])
 
 #-------------------------------------------
@@ -201,7 +218,7 @@ fi
 testalot=100
 AC_ARG_ENABLE([test_a_lot],
   AS_HELP_STRING([--enable-test_a_lot],[Run lots of multithread tests.]),
-  [testalot=2000])
+  [testalot=10000])
 AC_DEFINE_UNQUOTED([S_TESTP],[$testalot],
   [Do 'S_TESTS' multi-thread 'call-testm' checks when you run 'make check'.])
 
@@ -312,5 +329,9 @@ Configuration:
   Config LDFLAGS	"${LDFLAGS}"
   Config LS_CFLAGS	"${LS_CFLAGS}"
   Config LS_LIB		"${LS_LIB}"
+
+  Do a check finite	"${test_inputs}"
+  Many parallel tests	"${testalot}"
+  Use sincos()		"${fsincos}"
 
 ])

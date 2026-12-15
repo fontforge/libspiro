@@ -28,6 +28,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
 */
 /* C implementation of third-order polynomial spirals. */
 
+#include "spiro-config.h"
+
 #include <math.h>
 #ifdef HAVE_FINITE
 #include <float.h>
@@ -40,7 +42,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
 #include "spiro_intf.h"
 #include "spiro.h"
 
-#include "spiro-config.h"
+#ifndef WANT_SIN_COS
+extern void sincos(double, double *, double *);
+#endif
+
 #ifdef VERBOSE
 #include <stdio.h>
 #endif
@@ -404,9 +409,15 @@ integrate_spiro(const double ks[4], double xy[2], int n)
 	    y = v;
 #endif
 	} else {
+	    double cth, sth;
 	    double th = (((th4 * s + th3) * s + th2) * s + th1) * s;
-	    double cth = cos(th);
-	    double sth = sin(th);
+
+#ifdef WANT_SIN_COS
+	    cth = cos(th);
+	    sth = sin(th);
+#else
+	    sincos(th, &sth, &cth);
+#endif
 
 #if ORDER == 2
 	    x += cth;
@@ -1078,10 +1089,19 @@ spiro_seg_to_bpath1(const double ks[4], double *dm, double *di,
 	    /* calculate cubic, and output bezier points */
 	    th_even = (1./384) * ks[3] + (1./8) * ks[1] + rot;
 	    th_odd = (1./48) * ks[2] + .5 * ks[0];
+#ifdef WANT_SIN_COS
 	    ul = (scale * (1./3)) * cos(th_even - th_odd);
 	    vl = (scale * (1./3)) * sin(th_even - th_odd);
 	    ur = (scale * (1./3)) * cos(th_even + th_odd);
 	    vr = (scale * (1./3)) * sin(th_even + th_odd);
+#else
+	    sincos(th_even - th_odd, &vl, &ul);
+	    ul *= scale * (1./3);
+	    vl *= scale * (1./3);
+	    sincos(th_even + th_odd, &vr, &ur);
+	    ur *= scale * (1./3);
+	    vr *= scale * (1./3);
+#endif
 	    if (di[3] < x1 && x1 < di[4] && di[6] < y1 && y1 < di[7]) {
 #ifdef VERBOSE
 		printf("...to next knot point...\n");
@@ -1101,8 +1121,14 @@ spiro_seg_to_bpath1(const double ks[4], double *dm, double *di,
 	    ksub[2] = .125 * ks[2] - (1./32) * ks[3];
 	    ksub[3] = (1./16) * ks[3];
 	    thsub = rot - .25 * ks[0] + (1./32) * ks[1] - (1./384) * ks[2] + (1./6144) * ks[3];
+#ifdef WANT_SIN_COS
 	    cth = .5 * scale * cos(thsub);
 	    sth = .5 * scale * sin(thsub);
+#else
+	    sincos(thsub, &sth, &cth);
+	    cth *= .5 * scale;
+	    sth *= .5 * scale;
+#endif
 	    integrate_spiro(ksub, xysub, N_IS);
 	    xmid = x0 + cth * xysub[0] - sth * xysub[1];
 	    ymid = y0 + cth * xysub[1] + sth * xysub[0];
@@ -1124,10 +1150,19 @@ spiro_seg_to_bpath1(const double ks[4], double *dm, double *di,
 		    /* create quadratic bezier approximations */
 		    th_even = (1./384) * ks[3] + (1./8) * ks[1] + rot;
 		    th_odd = (1./48) * ks[2] + .5 * ks[0];
+#ifdef WANT_SIN_COS
 		    ul = (scale * (1./6)) * cos(th_even - th_odd);
 		    vl = (scale * (1./6)) * sin(th_even - th_odd);
 		    ur = (scale * (1./6)) * cos(th_even + th_odd);
 		    vr = (scale * (1./6)) * sin(th_even + th_odd);
+#else
+		    sincos(th_even - th_odd, &vl, &ul);
+		    ul *= scale * (1./6);
+		    vl *= scale * (1./6);
+		    sincos(th_even + th_odd, &vr, &ur);
+		    ur *= scale * (1./6);
+		    vr *= scale * (1./6);
+#endif
 		    bezctx_quadto(bc, ((x0 + ul) * dm[0] + dm[1]), ((y0 + vl) * dm[0] + dm[2]), \
 					(xmid * dm[0] + dm[1]), (ymid * dm[0] + dm[2]), si);
 		    if (di[3] < x1 && x1 < di[4] && di[6] < y1 && y1 < di[7]) {
@@ -1281,7 +1316,6 @@ void
 free_spiro(spiro_seg *s)
 {
     if (s) free(s);
-    s = NULL;
 }
 
 LS_DLL_EXPORT

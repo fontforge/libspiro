@@ -1,3 +1,12 @@
+    * Add sincos() as option (if available), however you will need to
+      test it out to see if sincos() is faster, or sin()_cos() better.
+    * Reverted code hardening since they were internal to 2 functions.
+
+- 2026-Dec-08
+    * Libspiro Version 20261208 (1.6.0)
+    * Bugfix - Thanks to Shiyuan for finding and fixing this (PR #33).
+    * Additional code hardening for older compilers concerning free().
+
 - 2024-Sep-03
     * Libspiro Version 20240902 (1.5.0)
     * Downgraded configure.ac AC_PREREQ(2.70) to 2.69 for ELN distros.
