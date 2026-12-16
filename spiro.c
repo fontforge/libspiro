@@ -983,6 +983,8 @@ solve_spiro(spiro_seg *s, int n)
     double *v;
     int *perm, *jinca;
     double norm;
+    char *arena;
+    size_t sz;
 
     i = converged = 0; /* not solved (yet) */
     z = -1;
@@ -1001,16 +1003,14 @@ solve_spiro(spiro_seg *s, int n)
 	goto solve_spiroerr0;
     }
 
-    if ((jinca = (int *)malloc((unsigned int)(sizeof(int) * nseg))) == NULL) {
-#ifdef VERBOSE
-	fprintf(stderr, "ERROR: LibSpiro: failed to alloc memory.\n");
-#endif
-	goto solve_spiroerr0;
-    }
-    nmat = count_vec(s, jinca, nseg);
+    /* count the constraint vector size totals first so */
+    /* that a pool of scratch buffers can be put into a */
+    /* single malloc() allocation (tiny speed increase) */
+    for (i = 0, nmat = 0; i < nseg; i++)
+	nmat += compute_jinc(s[i].ty, s[i + 1].ty);
     if (nmat == 0) {
 	converged = 1; /* means no convergence problems */
-	goto solve_spiroerr1;
+	goto solve_spiroerr0;
     }
     n_alloc = nmat;
     cyclic = 0;
@@ -1023,12 +1023,29 @@ solve_spiro(spiro_seg *s, int n)
 #ifdef VERBOSE
     printf("nmat=%d, alloc=%d, cyclic=%d, n=%d, nseg=%d\n", nmat, n_alloc, cyclic, n, nseg);
 #endif
-    m = (bandmat *)malloc(sizeof(bandmat) * (unsigned int)(n_alloc));
-    v = (double *)malloc(sizeof(double) * (unsigned int)(n_alloc));
-    perm = (int *)malloc(sizeof(int) * (unsigned int)(n_alloc));
+    /* arena holds m/v/perm/jinca: fewer malloc objects */
+    /* per contour with widest-aligned members in front */
+    sz = (size_t)(n_alloc * (sizeof(bandmat) + /* m */ \
+			     sizeof(double)  + /* v */ \
+			     sizeof(int)) + /* perm 320 =16*20 (4bytes) */ \
+		  nseg    *  sizeof(int));  /* jinca */
+    if ((arena = (char *)malloc(sz)) != NULL) {
+	m = (bandmat *)(arena);
+	v = (double *)((char *)(m) + (n_alloc * sizeof(bandmat)));
+	perm  = (int *)((char *)(v) + (n_alloc * sizeof(double)));
+	jinca = (int *)((char *)(perm) + (n_alloc * sizeof(int)));
+#ifdef VERBOSE
+	printf("sizes {m->v=%d, v->perm=%d, perm->jinca=%d, nseg=%d}\n", \
+		(int)((char *)(v)-(char *)(m)), \
+		(int)((char *)(perm)-(char *)(v)), \
+		(int)((char *)(jinca)-(char *)(perm)), nseg);
+	printf("pointers {arena=%p m=%p v=%p perm=%p jinca=%p sz=%zu}\n", \
+		(void *)arena, (void *)m, (void *)v, (void *)perm, (void *)jinca, sz);
+#endif
+	nmat = count_vec(s, jinca, nseg);
 
-    if ( m!=NULL && v!=NULL && perm!=NULL ) {
-	while (i++ < 60) {
+	for (i=0; i < 60; i++) {
+	    /* ideally, this converges on the first try */
 	    norm = spiro_iter(s, m, perm, v, jinca, nseg, cyclic, nmat);
 	    if (IS_FINITE(norm)==0) break;
 #ifdef VERBOSE
@@ -1036,6 +1053,7 @@ solve_spiro(spiro_seg *s, int n)
 #endif
 	    if (norm < 1e-12) { converged = 1; break; }
 	}
+	free(arena);
 #ifdef VERBOSE
 	if (converged==0)
 	    fprintf(stderr, "ERROR: LibSpiro: failed to converge after %d attempts to converge.\n", i);
@@ -1044,11 +1062,6 @@ solve_spiro(spiro_seg *s, int n)
 #endif
     }
 
-    free(perm);
-    free(v);
-    free(m);
-solve_spiroerr1:
-    free(jinca);
 solve_spiroerr0:
     if (z >= 0) s[z].ty = 'z';
     return converged;
