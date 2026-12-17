@@ -12,6 +12,8 @@ test_programs = call-test0 call-test1 call-test2 call-test3 call-test4 \
 pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = libspiro.pc
 
+# The braces around ACLOCAL_FLAGS below instead of parentheses are intentional!
+# Otherwise autoreconf misparses the line.
 ACLOCAL_AMFLAGS = -I m4 ${ACLOCAL_FLAGS}
 
 AM_CFLAGS = $(WCFLAGS) $(LS_CFLAGS)
@@ -42,12 +44,14 @@ man_MANS = libspiro.3
 libtool: $(LIBTOOL_DEPS)
 	$(SHELL) ./config.status libtool
 
+# The braces around $${arg} below instead of parentheses are intentional!
+# Otherwise autoreconf misparses the line.
 check-valgrind:
 if HAVEVALGRIND
 	$(MAKE);
 	$(VALGRIND) --error-exitcode=1 $(builddir)/tests/unit-test
-	(for arg in $(test_programs); do \
-	$(LIBTOOL) --mode=execute $(VALGRIND) --error-exitcode=1 $(builddir)/tests/$$(arg) ; \
+	(for arg in ${test_programs}; do \
+	${LIBTOOL} --mode=execute ${VALGRIND} --error-exitcode=1 ${builddir}/tests/$${arg} ; \
 	done)
 else
 	echo "install Valgrind, then run ./configure again"

@@ -24,6 +24,22 @@ jobs:
       - name: Test make distcheck
         if: matrix.choiceL == '--disable-silent-rules'
         run: make distcheck
+  valgrind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create configure
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install autoconf automake libtool gcc valgrind
+          autoreconf -i
+          automake
+      - name: Build libspiro
+        run: |
+          ./configure
+          make
+      - name: Run Valgrind
+        run: make check-valgrind
   macos:
     runs-on: macos-latest
     strategy:
