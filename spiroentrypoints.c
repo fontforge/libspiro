@@ -55,7 +55,7 @@ void TaggedSpiroCPsToBezier1(spiro_cp *spiros,bezctx *bc,int *done) {
 
 LS_DLL_EXPORT
 int SpiroCPsToBezier2(spiro_cp *spiros,int n,int ncq,int isclosed,bezctx *bc) {
-    double dm[6];
+    double dm[10];
     spiro_seg *s;
 
     if ( n<=0 || ncq<0 ) return 0; /* invalid inputs */
@@ -85,7 +85,7 @@ int SpiroCPsToBezier2(spiro_cp *spiros,int n,int ncq,int isclosed,bezctx *bc) {
 
 LS_DLL_EXPORT
 int TaggedSpiroCPsToBezier2(spiro_cp *spiros,int ncq,bezctx *bc) {
-    double dm[6];
+    double dm[10];
     spiro_seg *s;
     int n;
 

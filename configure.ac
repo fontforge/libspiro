@@ -1,12 +1,12 @@
 # -*- Autoconf -*-
 dnl Process this file with autoconf to produce a configure script.
 
-# Copyright (C) 2013...2024 by Joe Da Silva
+# Copyright (C) 2013...2027 by Joe Da Silva
 
 AC_PREREQ([2.69])
 #-------------------------------------------
 # PackageTimestamp version
-m4_define([spiro_package_stamp], [20261208])
+m4_define([spiro_package_stamp], [20261231])
 #-------------------------------------------
 # Making point releases:
 #   spiro_major_version += 0;
@@ -21,7 +21,7 @@ m4_define([spiro_package_stamp], [20261208])
 #   spiro_minor_version = 0;
 #
 m4_define([spiro_major_version], [1])
-m4_define([spiro_minor_version], [6])
+m4_define([spiro_minor_version], [7])
 m4_define([spiro_version],[spiro_major_version.spiro_minor_version])
 
 #-------------------------------------------
@@ -45,7 +45,7 @@ m4_define([spiro_version],[spiro_major_version.spiro_minor_version])
 #  spiro_age = 0
 #
 m4_define([spiro_current], [1])
-m4_define([spiro_revision],[6])
+m4_define([spiro_revision],[7])
 m4_define([spiro_age],     [0])
 m4_define([spiro_libver],[spiro_current:spiro_revision:spiro_age])
 
@@ -179,6 +179,8 @@ fi
 
 #-------------------------------------------
 # Enable input CHECK_INPUT_FINITENESS flag
+# default set to true with version 20261231.
+test_inputs=true
 AC_ARG_ENABLE([test_inputs],AS_HELP_STRING([--enable-test_inputs],[Test input values for finiteness.]),
   [case "${enableval}" in
     yes) test_inputs=true ;;

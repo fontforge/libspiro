@@ -7,7 +7,7 @@ test_programs = call-test0 call-test1 call-test2 call-test3 call-test4 \
 		call-test10 call-test11 call-test12 call-test13        \
 		call-test14 call-test15 call-test16 call-test17        \
 		call-test18 call-test19 call-test20 call-test21        \
-		call-testm
+		call-test22 call-test23 call-testm
 
 pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = libspiro.pc

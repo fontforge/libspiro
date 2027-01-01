@@ -2,7 +2,7 @@ LibSpiro is a shared library designed to give programs the ability to create
 smooth continuous curves based on a given set of codes and X,Y constraints.
 
 The main user(s) for Libspiro are Font editing programs such as FontForge,
-and graphical drawing programs such as GEGL, IPE (as well as an early fork
+and graphical drawing programs like GEGL, IPE, PySpiro (plus an early fork
 used in InkScape). This library has strong potential in graphic and vector
 programs where users want beautiful curves translated into beziers curves.
 
@@ -17,6 +17,19 @@ developers interested in how LibSpiro works.
 Developers interested in example programs, can take a look at spiro.c found
 in FontForge, InkScape, or linking examples like GEGL, IPE or call-test.c
 (call-test.c is included with development files with this library).
+
+Developers interested in the internal workings of libspiro are recommended
+to look at early spiro.c code to understand the basics. such as 2007 code.
+Newer code is more complex using a number of speed improvements as well as
+error guards and other code which may make it difficult to see the basics
+from which libspiro began. Some major enhancements begin after 2015 where
+a bit of portability is added which improvements for programs that rely on
+scripts, templates. Additionally, modifications to libspiro were added to
+allow libspiro to be used for projects beyond fonts (sizes ~1000pixels),
+to a larger range, such as tiny molecular or large galaxial numbers
+since libspiro uses doubles. Boundary limits for input code points are set
+to a max window of {-(DBL_MAX)/100...(DBL_MAX)/100} in libspiro 20261231,
+but can be turned-off if it slows processing.
 
 Maintainers
 ===========

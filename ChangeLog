@@ -1,6 +1,29 @@
+- 2026-Dec-31
+    * Libspiro Version 20261208 (1.7.0)
+    * Scaling bug fixed in setup_path0() in for loop. Changed n_seg to
+      n. This doesn't affect functions older than libspiro-20150131 or
+      functions using SPIRO_RETRO_VER1 since they are not scaled. This
+      bug may affect the contour if the last code point changes dm[0],
+      dm[1], dm[2] significantly.
+    * Reverted code hardening since they were internal to 2 functions.
     * Add sincos() as option (if available), however you will need to
       test it out to see if sincos() is faster, or sin()_cos() better.
-    * Reverted code hardening since they were internal to 2 functions.
+    * Pooled m/v/perm/jinca arrays together into one malloc(), free().
+    * Happened to see some code fuzzing and knot duplications which is
+      not normally expected data points, but can happen with malicious
+      GIGO, so, if it does appear, then reject that data as GIGO code.
+      Filtering could be turned off with flag SPIRO_DISABLE_FILTER_IN.
+    * Added {-FLT_MAX/100...FLT_MAX/100} plus FLT_MIN*1000 for cp(x,y)
+      limit checks due to seeing some fuzz tests reaching DBL_MAX and
+      DBL_MIN values. libspiro was created back in 2007 when Fontforge
+      was optionally built as using doubles or floats, so the numbers
+      were expected to range about 0..1000 pixels. This was ok inside
+      a float value which has about 6 or 7 digits of precision.
+      Added {-DBL_MAX/100...DBL_MAX/100} and DBL_MIN*1000 as optional
+      choice which can be turned on using flag SPIRO_DOUBLE_PRECISION.
+    * bugfix to call-tests.c, CLANG treated prama differently for the
+      spiro[16] on the heap, versus doing a malloc(sizeof(spiro_cp)).
+      Discovered during spiro.c checks on call_test14 path14[] check.
 
 - 2026-Dec-08
     * Libspiro Version 20261208 (1.6.0)

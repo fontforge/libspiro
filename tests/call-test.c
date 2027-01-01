@@ -18,6 +18,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
 */
 
 #include <math.h>
+#include <float.h>		/* DBL_MAX, DBL_MIN, finite */
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -184,10 +185,10 @@ rs_check_vals verify_rs14[] = {			/* iteration9	     */
 };
 
 rs_check_vals verify_rs15[] = {			/* iteration9	       */
-    {-1.570796, 141.421356e-42, 0.785398},	/* o,-100e-42,	     0 */
-    {-1.570796, 141.421356e-42, -0.785398},	/* o,	    0, 100e-42 */
-    {-1.570796, 141.421356e-42, -2.356194},	/* o, 100e-42,	     0 */
-    {-1.570796, 141.421356e-42, 2.356194}	/* o,	    0,-100e-42 */
+    {-1.570796, 141.421356e-22, 0.785398},	/* o,-100e-22,	     0 */
+    {-1.570796, 141.421356e-22, -0.785398},	/* o,	    0, 100e-22 */
+    {-1.570796, 141.421356e-22, -2.356194},	/* o, 100e-22,	     0 */
+    {-1.570796, 141.421356e-22, 2.356194}	/* o,	    0,-100e-22 */
 };
 #endif
 
@@ -266,7 +267,7 @@ void load_test_curve(spiro_cp *spiro, int *nextknot, int c) {
 	{100,   0, '['},
 	{  0,-100, ']'},
 	{-50,-200, 'c'},
-	{-80,-250, '}'} /* test 23 reverses this list. */
+	{-80,-250, '}'} /* test 26 reverses this list. */
     };
     int knot5[] = {
 	1, 4, 1, 3, 3, 1, 4, 2, 1, 2, 1, 0
@@ -296,7 +297,7 @@ void load_test_curve(spiro_cp *spiro, int *nextknot, int c) {
 	{  0,-190, 'a'},
 	{-50,-195, 'h'},
 	{-90,   0, 'a'},
-	{-95,  50, 'h'},/* tests 7, 8, 20, 21 end here */
+	{-95,  50, 'h'},/* tests 7, 8, 20, 24 end here */
 	{  0,   0, 'z'} /* call_test 12 ends with ah z */
     };
     int knot7[] = {
@@ -348,10 +349,31 @@ void load_test_curve(spiro_cp *spiro, int *nextknot, int c) {
 	{   0, -100e10, SPIRO_G4}
     };
     spiro_cp path15[] = { /* very tiny path[4] version */
-	{-100e-42,    0, SPIRO_G4},
-	{   0,  100e-42, SPIRO_G4},
-	{ 100e-42,    0, SPIRO_G4},
-	{   0, -100e-42, SPIRO_G4}
+	{-100e-22,    0, SPIRO_G4},
+	{   0,  100e-22, SPIRO_G4},
+	{ 100e-22,    0, SPIRO_G4},
+	{   0, -100e-22, SPIRO_G4}
+    };
+    /* try fail=float and pass=double code type values */
+    spiro_cp path16[] = {
+	{1, 100*FLT_MIN, '{'},
+	{2, 110*FLT_MIN, 'o'},
+	{3, 120*FLT_MIN, '}'}
+    };
+    spiro_cp path17[] = {
+	{100*FLT_MIN, 1, '{'},
+	{110*FLT_MIN, 2, 'o'},
+	{120*FLT_MIN, 3, '}'}
+    };
+    spiro_cp path18[] = {
+	{1, 100*DBL_MIN, '{'},
+	{2, 110*DBL_MIN, 'o'},
+	{3, 120*DBL_MIN, '}'}
+    };
+    spiro_cp path19[] = {
+	{100*DBL_MIN, 1, '{'},
+	{110*DBL_MIN, 2, 'o'},
+	{120*DBL_MIN, 3, '}'}
     };
     int i;
 
@@ -394,8 +416,8 @@ void load_test_curve(spiro_cp *spiro, int *nextknot, int c) {
 	spiro[i].y = path6[i].y;
 	spiro[i].ty = path6[i].ty;
 	nextknot[i] = knot6[i];
-    } else if ( c==7 || c==8 || c==21 ) for (i = 0; i < 8; i++) {
-	/* path7[] is closed curve, path{8,21}[] are open curves. */
+    } else if ( c==7 || c==8 || c==24 ) for (i = 0; i < 8; i++) {
+	/* path7[] is closed curve, path{8,24}[] are open curves. */
 	spiro[i].x = path7[i].x;
 	spiro[i].y = path7[i].y;
 	spiro[i].ty = path7[i].ty;
@@ -465,28 +487,104 @@ void load_test_curve(spiro_cp *spiro, int *nextknot, int c) {
 	spiro[i].y = path0[i].y;
 	spiro[i].ty = path0[i].ty;
 	nextknot[i] = knot0[i];
-    } else if ( c==20 || c==22) for (i = 0; i < 9; i++) {
-	/* path20[]=closed, path21[]=open, path22[]=closed_with_z */
+    } else if ( c==20 || c==25) for (i = 0; i < 9; i++) {
+	/* path20[]=closed, path24[]=open, path25[]=closed_with_z */
 	spiro[i].x = path7[i].x;
 	spiro[i].y = path7[i].y;
 	spiro[i].ty = path7[i].ty;
-    } else if ( c==23 ) for (i = 0; i < 12; i++) {
+    } else if ( c==26 ) for (i = 0; i < 12; i++) {
 	spiro[i].x = path5[i].x;
 	spiro[i].y = path5[i].y;
 	spiro[i].ty = path5[i].ty;
-    } else if ( c==24 ) for (i = 0; i < 16; i++) {
+    } else if ( c==27 ) for (i = 0; i < 16; i++) {
 	spiro[i].x = path0[i].x;
 	spiro[i].y = path0[i].y;
 	spiro[i].ty = path0[i].ty;
 	nextknot[i] = knot0[i];
+    } else if ( c==28 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path2[i].x;
+	spiro[i].y = path2[i].y;
+	spiro[i].ty = path2[i].ty;
+	spiro[2].ty = 'k'; /* cause GIGO fault using bad sequence */
+    } else if ( c==29 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path2[i].x;
+	spiro[i].y = path2[i].y;
+	spiro[i].ty = path2[i].ty;
+	spiro[2].ty = 'z';
+    } else if ( c==30 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path2[i].x;
+	spiro[i].y = path2[i].y;
+	spiro[i].ty = path2[i].ty;
+	spiro[2].ty = '{';
+    } else if ( c==31 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path4[i].x;
+	spiro[i].y = path4[i].y;
+	spiro[i].ty = path4[i].ty;
+	spiro[2].ty = 'a';
+    } else if ( c==32 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path4[i].x;
+	spiro[i].y = path4[i].y;
+	spiro[i].ty = path4[i].ty;
+	spiro[2].ty = 'h';
+    } else if ( c==33 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path4[i].x;
+	spiro[i].y = path4[i].y;
+	spiro[i].ty = path4[i].ty;
+	spiro[3].x = FLT_MAX/99;
+    } else if ( c==34 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path4[i].x;
+	spiro[i].y = path4[i].y;
+	spiro[i].ty = path4[i].ty;
+	spiro[3].y = FLT_MAX/99;
+    } else if ( c==35 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path4[i].x;
+	spiro[i].y = path4[i].y;
+	spiro[i].ty = path4[i].ty;
+	spiro[3].x = -FLT_MAX/99;
+    } else if ( c==36 ) for (i = 0; i < 4; i++) {
+	spiro[i].x = path4[i].x;
+	spiro[i].y = path4[i].y;
+	spiro[i].ty = path4[i].ty;
+	spiro[3].y = -FLT_MAX/99;
+    } else if ( c==37 ) for (i = 0; i < 3; i++) {
+	spiro[i].x = path16[i].x;
+	spiro[i].y = path16[i].y;
+	spiro[i].ty = path16[i].ty;
+    } else if ( c==38 ) for (i = 0; i < 3; i++) {
+	spiro[i].x = path17[i].x;
+	spiro[i].y = path17[i].y;
+	spiro[i].ty = path17[i].ty;
+    } else if ( c==39 ) for (i = 0; i < 3; i++) {
+	spiro[i].x = path18[i].x;
+	spiro[i].y = path18[i].y;
+	spiro[i].ty = path18[i].ty;
+    } else if ( c==40 ) for (i = 0; i < 3; i++) {
+	spiro[i].x = path19[i].x;
+	spiro[i].y = path19[i].y;
+	spiro[i].ty = path19[i].ty;
     }
 }
-int cl[] = {16, 6, 4, 6, 4, 12, 12, 8, 8, 4, 8, 8, 8, 8, 4, 4, 4, 4, 4, 16,
-	    8, 8, 9, 12, 16}; /* len. */
-int ck[] = {16, 6, 4, 6, 4, 12, 9, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 16,
-	    4, 4, 4, 12, 16};
-int co[] = {1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1,
-	    1, 0, 1, 0, 1}; /* close=1 */
+int cl[] = {16, 6, 4, 6, 4, 12, 12, 8, 8, 4,
+	    8, 8, 8, 8, 4, 4, 4, 4, 4, 16, 8,
+	    0, 0, 0, /* test 21,22,23 */
+	    8, 9, 12, 16,  /* spiroreverse */
+	    4, 4, 4, 4, 4, /* cp().ty checks */
+	    4, 4, 4, 4, 3, 3, 3, 3 /* DBL_MAX, MIN */
+	   }; /* lenght count */
+int ck[] = {16, 6, 4, 6, 4, 12, 9, 4, 4, 4, 4,
+	    4, 4, 4, 4, 4, 4, 4, 4, 16, 4,
+	    0, 0, 0, /* test 21,22,23 */
+	    4, 4, 12, 16,
+	    4, 4, 4, 4, 4,
+	    4, 4, 4, 4, 3, 3, 3, 3
+	   }; /* knot count */
+int co[] = {1, 0, 0, 0, 0, 0, 0, 1, 0, 1,
+	    1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1,
+	    0, 0, 0, /* test 21,22,23 */
+	    0, 1, 0, 1,
+	    0, 0, 0, 1, 1,
+	    0, 0, 0, 0, 0, 0, 0, 0
+	   }; /* open=0, close=1 */
 
 #ifndef DO_CALL_TESTM
 /* Provide bare-bones do-nothing functions for testing. This only */
@@ -520,7 +618,7 @@ bezctx *new_bezctx_test(void) {
 }
 
 int test_curve(int c) {
-    spiro_cp spiro[16];
+    spiro_cp *spiro = malloc(16*sizeof(spiro_cp));
     int nextknot[17];
     double d[6];
     spiro_seg *segs = NULL;
@@ -537,6 +635,7 @@ int test_curve(int c) {
     printf("---\ntesting spiroreverse() using data=path%d[].\n",c);
     if ( (spiroreverse(spiro,cl[c])) ) {
 	fprintf(stderr,"error with spiroreverse() using data=path%d[].\n",c);
+	free(spiro);
 	return -1;
     }
     /* just do a visual check to verify types and points look ok. */
@@ -545,29 +644,35 @@ int test_curve(int c) {
 	printf("  reversed %d: ty=%c, x=%g, y=%g\n", i,spiro[i].ty,spiro[i].x,spiro[i].y);
     }
 #else
-#if defined(DO_CALL_TEST14) || defined(DO_CALL_TEST15) || defined(DO_CALL_TEST16) || defined(DO_CALL_TEST17) || defined(DO_CALL_TEST18) || defined(DO_CALL_TEST19)
+#if defined(DO_CALL_TEST14) || defined(DO_CALL_TEST15) || defined(DO_CALL_TEST16) || defined(DO_CALL_TEST17) || defined(DO_CALL_TEST18) || defined(DO_CALL_TEST19) || defined(DO_CALL_TEST22) || defined(DO_CALL_TEST23)
 #if defined(DO_CALL_TEST16) || defined(DO_CALL_TEST17) || defined(DO_CALL_TEST18) || defined(DO_CALL_TEST19)
     /* run_spiro0 with various paths to test a simple arc output. */
     d[0] = -1.;
-    printf("---\ntesting run_spiro0(q) using data=path%d[].\n",c);
+    printf("---\ntesting (arcs) run_spiro0(q) using data=path%d[].\n",c);
     if ( (segs=run_spiro0(spiro,d,SPIRO_ARC_MAYBE,cl[c]))==0 ) {
 	fprintf(stderr,"error with run_spiro0(q) using data=path%d[].\n",c);
+	free(spiro);
 	return -1;
     }
 #else
     /* Do run_spiro0 instead (these tests are far from -0.5..+0.5 */
     d[0] = -1.;
-    printf("---\ntesting run_spiro0() using data=path%d[].\n",c);
+    printf("---\ntesting (new) run_spiro0() using data=path%d[].\n",c);
     if ( (segs=run_spiro0(spiro,d,0,cl[c]))==0 ) {
 	fprintf(stderr,"error with run_spiro0() using data=path%d[].\n",c);
+	free(spiro);
 	return -1;
     }
+#if defined(DO_CALL_TEST22) || defined(DO_CALL_TEST23)
+    return 0; /* if you reached here, then this test failed GIGO! */
+#endif
 #endif
 #else
     /* Check if run_spiro works okay (try backwards compatiblity) */
-    printf("---\ntesting run_spiro() using data=path%d[].\n",c);
+    printf("---\ntesting (old) run_spiro() using data=path%d[].\n",c);
     if ( (segs=run_spiro(spiro,cl[c]))==0 ) {
 	fprintf(stderr,"error with run_spiro() using data=path%d[].\n",c);
+	free(spiro);
 	return -1;
     }
 #endif
@@ -598,10 +703,10 @@ int test_curve(int c) {
     for (i=j=0; i < cl[c]-1; i++,j++) {
 	if ( spiro[i].ty == 'h' ) {
 	    --j;
-	    printf("curve %d ctrl %d t=%c x=%f y=%f (handle)\n", \
+	    printf("curve %d ctrl %d t=%c x=%g y=%g (handle)\n", \
 	      c,j,segs[i].ty,spiro[i].x,spiro[i].y);
 	}
-	printf("curve %d line %d t=%c x=%f y=%f bend=%f ch=%f th=%f ",c,j, \
+	printf("curve %d line %d t=%c x=%g y=%g bend=%g ch=%g th=%g ",c,j, \
 	  segs[i].ty,segs[i].x,segs[i].y,segs[i].bend_th,segs[i].seg_ch,segs[i].seg_th);
 	/* Let computer verify that run_spiro() data is PASS/FAIL */
 	/* Tests including ah data more complicated to verify xy, */
@@ -613,9 +718,9 @@ int test_curve(int c) {
 	     (fabs((segs[i].y * d[0] + d[2]) - spiro[i].y) > 1e5) ||
 	     (fabs(segs[i].seg_ch * d[0] - rsp[i].ch) > 1e5) ||
 #else
-	     (fabs((segs[i].x * d[0] + d[1]) - spiro[i].x) > 1e-47) ||
-	     (fabs((segs[i].y * d[0] + d[2]) - spiro[i].y) > 1e-47) ||
-	     (fabs(segs[i].seg_ch * d[0] - rsp[i].ch) > 1e-47) ||
+	     (fabs((segs[i].x * d[0] + d[1]) - spiro[i].x) > 1e-27) ||
+	     (fabs((segs[i].y * d[0] + d[2]) - spiro[i].y) > 1e-27) ||
+	     (fabs(segs[i].seg_ch * d[0] - rsp[i].ch) > 1e-27) ||
 #endif
 #else
 #if !defined(DO_CALL_TEST6) && !defined(DO_CALL_TEST7) && !defined(DO_CALL_TEST8) && !defined(DO_CALL_TEST10) && !defined(DO_CALL_TEST11) && !defined(DO_CALL_TEST12) && !defined(DO_CALL_TEST13)
@@ -628,8 +733,9 @@ int test_curve(int c) {
 	     (fabs(segs[i].seg_th - rsp[i].th) > 1e-5) ) {
 	  printf("FAIL\n");
 	  fprintf(stderr,"Error found with run_spiro() data. Results are not the same.\n");
-	    fprintf(stderr,"expected line %d t=%c x=%f y=%f bend=%f ch=%f th=%f\n", j, \
+	    fprintf(stderr,"expected line %d t=%c x=%g y=%g bend=%g ch=%g th=%g\n", j, \
 	      spiro[i].ty,spiro[i].x,spiro[i].y,rsp[i].b,rsp[i].ch,rsp[i].th);
+	    free(spiro);
 	    free(segs);
 	    return -2;
 	} else
@@ -637,9 +743,9 @@ int test_curve(int c) {
     }
     printf("curve %d ",c);
     if ( spiro[i].ty == '}' || spiro[i].ty == 'z' )
-	printf("stop %d t=%c x=%f y=%f\n",j,segs[i].ty,segs[i].x,segs[i].y);
+	printf("stop %d t=%c x=%g y=%g\n",j,segs[i].ty,segs[i].x,segs[i].y);
     else
-	printf("line %d t=%c x=%f y=%f bend=%f ch=%f th=%f\n", j,segs[i].ty, \
+	printf("line %d t=%c x=%g y=%g bend=%g ch=%g th=%g\n", j,segs[i].ty, \
 	  segs[i].x,segs[i].y,segs[i].bend_th,segs[i].seg_ch,segs[i].seg_th);
 
     /* Quick visual check shows X,Y knots match with each pathN[] */
@@ -664,6 +770,8 @@ int test_curve(int c) {
     printf("---\ntesting SpiroCPsToBezier2() using data=path%d[].\n",c);
     if ( SpiroCPsToBezier2(spiro,cl[c],SPIRO_ARC_MAYBE,co[c],bc)!=1 ) {
 	fprintf(stderr,"error with SpiroCPsToBezier2() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -7;
     }
 #endif
@@ -671,6 +779,8 @@ int test_curve(int c) {
     printf("---\ntesting TaggedSpiroCPsToBezier2() using data=path%d[].\n",c);
     if ( TaggedSpiroCPsToBezier2(spiro,SPIRO_ARC_MAYBE,bc)!=1 ) {
 	fprintf(stderr,"error with TaggedSpiroCPsToBezier2() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -8;
     }
 #endif
@@ -680,6 +790,8 @@ int test_curve(int c) {
     printf("---\ntesting TaggedSpiroCPsToBezier0() using data=path%d[].\n",c);
     if ( TaggedSpiroCPsToBezier0(spiro,bc)!=1 ) {
 	fprintf(stderr,"error with TaggedSpiroCPsToBezier0() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -3;
     }
 #endif
@@ -689,6 +801,8 @@ int test_curve(int c) {
     printf("---\ntesting SpiroCPsToBezier0() using data=path%d[].\n",c);
     if ( SpiroCPsToBezier0(spiro,cl[c],co[c],bc)!=1 ) {
 	fprintf(stderr,"error with SpiroCPsToBezier0() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -4;
     }
 #endif
@@ -699,6 +813,8 @@ int test_curve(int c) {
     TaggedSpiroCPsToBezier1(spiro,bc,&done);
     if ( done!=1 ) {
 	fprintf(stderr,"error with TaggedSpiroCPsToBezier1() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -5;
     }
 #endif
@@ -709,6 +825,8 @@ int test_curve(int c) {
     SpiroCPsToBezier1(spiro,cl[c],co[c],bc,&done);
     if ( done!=1 ) {
 	fprintf(stderr,"error with SpiroCPsToBezier1() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -6;
     }
 #if defined(DO_CALL_TEST13)
@@ -716,6 +834,8 @@ int test_curve(int c) {
     printf("---\ntesting SpiroCPsToBezier2() using data=path%d[].\n",c);
     if ( SpiroCPsToBezier2(spiro,cl[c],SPIRO_INCLUDE_LAST_KNOT,co[c],bc)!=1 ) {
 	fprintf(stderr,"error with SpiroCPsToBezier2() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -6;
     }
 #endif
@@ -724,12 +844,16 @@ int test_curve(int c) {
     printf("---\ntesting SpiroCPsToBezier2() using data=path%d[].\n",c);
     if ( SpiroCPsToBezier2(spiro,cl[c],SPIRO_INCLUDE_LAST_KNOT,co[c],bc)!=1 ) {
 	fprintf(stderr,"error with SpiroCPsToBezier2() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -6;
     }
     /* Check if TaggedSpiroCPsToBezier2() works okay */
     printf("---\ntesting TaggedSpiroCPsToBezier2() using data=path%d[].\n",c);
     if ( TaggedSpiroCPsToBezier2(spiro,SPIRO_INCLUDE_LAST_KNOT,bc)!=1 ) {
 	fprintf(stderr,"error with TaggedSpiroCPsToBezier2() using data=path%d[].\n",c);
+	free(bc);
+	free(spiro);
 	return -6;
     }
 #endif
@@ -741,25 +865,31 @@ int test_curve(int c) {
     /* reverse the reversed spiro path so we can use current test */
     /* functions & values (so that this actually tests something) */
     bc = new_bezctx_test();
-    if (c == 20 || c == 21) {
+    if (c == 20 || c == 24) {
 	/* Check if SpiroCPsToBezier2() works okay */
 	printf("---\ntesting SpiroCPsToBezier2(reverse) using data=path%d[].\n",c);
 	if ( SpiroCPsToBezier2(spiro,cl[c],SPIRO_REVERSE_SRC,co[c],bc)!=1 ) {
 	    fprintf(stderr,"error with SpiroCPsToBezier2(reverse) using data=path%d[].\n",c);
+	    free(bc);
+	    free(spiro);
 	    return -9;
 	}
-    } else { /* c==22 || c==23 || c==24 */
+    } else { /* c==25 || c==26 || c==27 */
 	/* Check if TaggedSpiroCPsToBezier2() works okay */
 	printf("---\ntesting TaggedSpiroCPsToBezier2(reverse) using data=path%d[].\n",c);
 	if ( TaggedSpiroCPsToBezier2(spiro,SPIRO_REVERSE_SRC,bc)!=1 ) {
 	    fprintf(stderr,"error with TaggedSpiroCPsToBezier2(reverse) using data=path%d[].\n",c);
+	    free(bc);
+	    free(spiro);
 	    return -10;
 	}
-	if (c == 24) {
+	if (c == 27) {
 	    /* reverse it again, ends in v, visually check end points */
 	    printf("---\ntesting TaggedSpiroCPsToBezier2(reverse) using data=path%d[].\n",c);
 	    if ( TaggedSpiroCPsToBezier2(spiro,SPIRO_REVERSE_SRC|SPIRO_INCLUDE_LAST_KNOT,bc)!=1 ) {
 		fprintf(stderr,"error with TaggedSpiroCPsToBezier2(reverse) using data=path%d[].\n",c);
+		free(bc);
+		free(spiro);
 		return -10;
 	    }
 	}
@@ -767,6 +897,7 @@ int test_curve(int c) {
 #endif
 
     free(bc);
+    free(spiro);
     return 0;
 }
 #endif
@@ -1197,10 +1328,40 @@ int main(int argc, char **argv) {
 #ifdef DO_CALL_TEST20
     /* test spiroreverse and verify path[] directions */
     if ( (ret=test_curve(20))==0 )
-	if ( (ret=test_curve(21))==0 )
-	    if ( (ret=test_curve(22))==0 )
-		if ( (ret=test_curve(23))==0 )
-		    ret=test_curve(24);
+	/* external 21,22,23 */
+	if ( (ret=test_curve(24))==0 )
+	    if ( (ret=test_curve(25))==0 )
+		if ( (ret=test_curve(26))==0 )
+		    ret=test_curve(27);
+#endif
+#ifdef DO_CALL_TEST22
+    /* test input contour data for bad spiro_cp(i).ty */
+    /* test for failure, ret should fail with nonzero */
+    if ( (ret=test_curve(28)!=0) ) /* Test GIGO input */
+	if ( (ret=test_curve(29)!=0) )
+	    if ( (ret=test_curve(30)!=0) )
+		if ( (ret=test_curve(31)!=0) )
+		    ret=test_curve(32);
+    if (ret)
+	ret = 0; /* expected failure to converge */
+    else
+	ret = -1 /* error found! ret=error value */;
+#endif
+#ifdef DO_CALL_TEST23
+    /* test input knot points x,y are in valid ranges */
+    /* test for failure, ret should fail with nonzero */
+    if ( (ret=test_curve(33)!=0) ) /* Test GIGO input */
+	if ( (ret=test_curve(34)!=0) )
+	    if ( (ret=test_curve(35)!=0) )
+		if ( (ret=test_curve(36)!=0) )
+		    if ( (ret=test_curve(37)!=0) )
+			if ( (ret=test_curve(38)!=0) )
+			    if ( (ret=test_curve(39)!=0) )
+				ret=test_curve(40);
+    if (ret)
+	ret = 0; /* expected failure to converge */
+    else
+	ret = -1 /* error found! ret=error value */;
 #endif
 #ifdef DO_CALL_TESTM
     ret=test_multi_curves();

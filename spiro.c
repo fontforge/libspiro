@@ -31,9 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
 #include "spiro-config.h"
 
 #include <math.h>
-#ifdef HAVE_FINITE
-#include <float.h>
-#endif
+#include <float.h>	/* DBL_MAX, DBL_MIN, finite */
 #include <stdlib.h>
 #include <string.h>
 
@@ -440,11 +438,26 @@ integrate_spiro(const double ks[4], double xy[2], int n)
 }
 
 static void
-set_dm_to_1(double *dm)
+set_dm_to_1(double *dm, int ncq)
 {
-    /* assume spiro within -0.5 to +0.5 */
-    /* values loaded: scale, xoff, yoff */
-    dm[0] = 1.; dm[1] = dm[2] = 0.;
+    if ((ncq & SPIRO_RETRO_VER1)) {
+	/* initialize scale, xoff, yoff */
+	dm[0] = 1.; dm[1] = dm[2] = 0.;
+    } /* else expect range -0.5 to +0.5 */
+
+    if ((ncq & SPIRO_DOUBLE_PRECISION)) {
+	/* precision of about 15 digits */
+	dm[3] = 0.00000000000002;
+	dm[4] = DBL_MAX/100;
+	dm[5] = DBL_MIN*1000;
+	dm[6] = dm[7] = DBL_MIN*1000/0.00000000000002;
+    } else {
+	/* precision near 6 or 7 digits */
+	dm[3] = 0.0005;
+	dm[4] = FLT_MAX/100;
+	dm[5] = FLT_MIN*1000;
+	dm[6] = dm[7] = FLT_MIN*1000/0.0005;
+    }
 }
 
 static void
@@ -527,11 +540,12 @@ mod_2pi(double th)
 }
 
 static spiro_seg *
-setup_path0(const spiro_cp *src, double *dm, int n)
+setup_path0(const spiro_cp *src, double *dm, int ncq, int n)
 {
     int i, ilast, n_seg, z;
     double dx, dy;
     double xmin, xmax, ymin, ymax;
+    char clast;
     spiro_seg *r;
 
     z = -1;
@@ -549,42 +563,143 @@ setup_path0(const spiro_cp *src, double *dm, int n)
 	return 0;
     }
 
+    if (!(ncq & SPIRO_RETRO_VER1)) dm[0] = -1.;
+    set_dm_to_1(dm, ncq);
+
+    if (!(ncq & SPIRO_DISABLE_FILTER_IN)) {
+	/* Verify input values are within realistic limits. */
+	for (i = 0; i < n; i++) {
+	    /* ensure knots not far apart because they will */
+	    /* create calculation problems crossing FLT_MAX */
 #ifdef CHECK_INPUT_FINITENESS
-    /* Verify that input values are within realistic limits */
-    for (i = 0; i < n; i++) {
-	if (IS_FINITE(src[i].x)==0 || IS_FINITE(src[i].y)==0) {
-#ifdef VERBOSE
-	    fprintf(stderr, "ERROR: LibSpiro: #%d={'%c',%g,%g} is not finite.\n", \
-		    i, src[i].ty, src[i].x, src[i].y);
+	    if (IS_FINITE(src[i].x) == 0 || src[i].x > dm[4] || src[i].x < -dm[4] || \
+		IS_FINITE(src[i].y) == 0 || src[i].y > dm[4] || src[i].y < -dm[4]) {
+#else
+	    if (src[i].x > dm[4] || src[i].x < -dm[4] || \
+		src[i].y > dm[4] || src[i].y < -dm[4]) {
 #endif
-	    return 0;
+#ifdef VERBOSE
+		fprintf(stderr, "ERROR: LibSpiro: #%d={'%c',%g,%g} x or y is not valid.\n", \
+			i, src[i].ty, src[i].x, src[i].y);
+#endif
+		return 0;
+	    }
 	}
     }
-#endif
 
-    n_seg = src[0].ty == '{' ? n - 1 : n;
-    i = (int)((unsigned int)(n_seg + 1) * sizeof(spiro_seg));
-    if (i <= 0 || (r=(spiro_seg *)malloc((unsigned int)(i))) == NULL) return 0;
+    xmin = xmax = src[0].x; ymin = ymax = src[0].y;
+    for (i = 1; i < n; i++) {
+	if (src[i].ty != 'z' && src[i].ty != 'h') {
+	    if (src[i].x < xmin) xmin = src[i].x; else
+	    if (src[i].x > xmax) xmax = src[i].x;
+	    if (src[i].y < ymin) ymin = src[i].y; else
+	    if (src[i].y > ymax) ymax = src[i].y;
+	}
+    }
+    dm[8] /* xsize */ = fabs(xmax - xmin);
+    dm[9] /* ysize */ = fabs(ymax - ymin);
+    if (dm[8] < dm[5]*10 || dm[9] < dm[5]*10) {
+#ifdef VERBOSE
+	fprintf(stderr, "ERROR: LibSpiro: overall total size[x=%g,y=%g] too small for '%s' precision calculations.\n", \
+		dm[8], dm[9], ((ncq & SPIRO_DOUBLE_PRECISION) ? "DOUBLE" : "FLOAT"));
+#endif
+	return 0;
+    }
+    dm[6] = (dm[8] > dm[6] ? dm[8]*dm[3] : dm[5]);
+    dm[7] = (dm[9] > dm[7] ? dm[9]*dm[3] : dm[5]);
+#ifdef VERBOSE
+    printf("overall total size[x=%g,y=%g], smallest knot distance allowed[x=%g,y=%g]\n", dm[8], dm[9], dm[6], dm[7]);
+#endif
 
     if (dm[0] < 0.9) {
 	/* for math to be scalable fit it within -0.5..+0.5 */
-	xmin = xmax = src[0].x; ymin = ymax = src[0].y;
-	for (i = 0; i < n_seg; i++) {
-	    if (src[i].ty != 'z' && src[i].ty != 'h') {
-		if (src[i].x < xmin) xmin = src[i].x; else
-		if (src[i].x > xmax) xmax = src[i].x;
-		if (src[i].y < ymin) ymin = src[i].y; else
-		if (src[i].y > ymax) ymax = src[i].y;
-	    }
-	}
 	dm[1] /* xoff */ = (xmin + xmax) / 2; xmax -= xmin;
 	dm[2] /* yoff */ = (ymin + ymax) / 2; ymax -= ymin;
 	dm[0] /* scale */ = fabs((fabs(xmax) >= fabs(ymax)) ? xmax : ymax);
 	dm[0] /* scale */ /= 500.; /* ~ backward compatible */
     }
+
+    n_seg = src[0].ty == '{' ? n - 1 : n;
+
 #ifdef VERBOSE
-	printf("scale=%g, x_offset=%g, y_offset=%g, n=%d, n_seg=%d\n", dm[0], dm[1], dm[2], n, n_seg);
+	printf("scale=%g, x_offset=%g, y_offset=%g, n=%d, n_seg=%d\n", \
+		dm[0], dm[1], dm[2], n, n_seg);
 #endif
+
+    if (!(ncq & SPIRO_DISABLE_FILTER_IN)) {
+	/* ensure knots are not too close together since it */
+	/* creates calculation problems near FLT_MIN values */
+	/* with a workaround exception done for 'a''h' pair */
+	xmin = dm[6]*10; ymin = dm[7]*10;
+	i = ilast = 0;
+	if (n_seg == n) {
+	    ilast = n - 1;
+	} else {
+	    ++i;
+	}
+	for (;i < n; i++) {
+	    clast = src[ilast].ty;
+#ifndef VERBOSE
+	    if (clast == '{') {
+		if (ilast) return 0;
+	    } else
+	    if (clast == 'a') {
+		if (src[i].ty != 'h' && i == ilast + 1 && \
+		    !(i == n_seg && src[i].ty == '}')) return 0;
+	    } else
+	    if (src[i].ty == 'c' || src[i].ty == 'o' || src[i].ty == 'v' || \
+		src[i].ty == '[' || src[i].ty == ']' || /* backward compatible */ \
+		src[i].ty == 'a') {
+	    } else
+	    if (src[i].ty == 'h') {
+		if (clast != 'a') return 0;
+	    } else
+	    if (src[i].ty == '}') {
+		if (i < n - 1 || n_seg == n) return 0;
+	    } else
+		return 0;
+#else
+	    printf("knot to knot check: #%d={'%c',%g,%g} followed by #%d={'%c',%g,%g}.\n", \
+		    ilast, src[ilast].ty, src[ilast].x, src[ilast].y, \
+		    i, src[i].ty, src[i].x, src[i].y);
+	    if (clast == '{') {
+		if (ilast) clast = 0;
+	    } else
+	    if (clast == 'a') {
+		if (src[i].ty != 'h' && i == ilast + 1 && \
+		    !(i == n_seg && src[i].ty == '}')) clast = 0;
+	    } else
+	    if (src[i].ty == 'c' || src[i].ty == 'o' || src[i].ty == 'v' || src[i].ty == '[' || src[i].ty == ']' || src[i].ty == 'a') {
+	    } else
+	    if (src[i].ty == 'h') {
+		if (clast != 'a') clast = 0;
+	    } else
+	    if (src[i].ty == '}') {
+		if (i < n - 1 || n_seg == n) clast = 0;
+	    } else
+		clast = 0;
+	    if (clast == 0) {
+		fprintf(stderr, "ERROR: LibSpiro: #%d={type='%c',%g,%g} followed by #%d={type='%c',%g,%g} bad code point sequence.\n", \
+			ilast, src[ilast].ty, src[ilast].x, src[ilast].y, \
+			i, src[i].ty, src[i].x, src[i].y);
+		return 0;
+	    }
+#endif
+	    if (fabs(src[i].x - src[ilast].x) < xmin && \
+		fabs(src[i].y - src[ilast].y) < ymin) {
+#ifdef VERBOSE
+		fprintf(stderr, "ERROR: LibSpiro: #%d={'%c',%g,%g} and #%d={'%c',%g,%g} adjacent knots are too close together.\n", \
+			ilast, src[ilast].ty, src[ilast].x, src[ilast].y, \
+			i, src[i].ty, src[i].x, src[i].y);
+#endif
+		return 0;
+	    }
+	    if (src[i].ty != 'h') ilast = i;
+	}
+    }
+
+    i = (int)((unsigned int)(n_seg + 1) * sizeof(spiro_seg));
+    if (i <= 0 || (r=(spiro_seg *)malloc((unsigned int)(i))) == NULL) return 0;
 
     for (i = 0; i < n_seg; i++) {
 	/* gigo test: error if src[i].ty isn't a known type */
@@ -680,9 +795,8 @@ setup_path_error0:
 static spiro_seg *
 setup_path(const spiro_cp *src, int n)
 {
-    double dm[6];
-    set_dm_to_1(dm);
-    return setup_path0(src, dm, n);
+    double dm[10];
+    return setup_path0(src, dm, SPIRO_RETRO_VER1, n);
 }
 
 static void
@@ -1006,7 +1120,7 @@ solve_spiro(spiro_seg *s, int n)
     /* count the constraint vector size totals first so */
     /* that a pool of scratch buffers can be put into a */
     /* single malloc() allocation (tiny speed increase) */
-    for (i = 0, nmat = 0; i < nseg; i++)
+    for (i = nmat = 0; i < nseg; i++)
 	nmat += compute_jinc(s[i].ty, s[i + 1].ty);
     if (nmat == 0) {
 	converged = 1; /* means no convergence problems */
@@ -1023,44 +1137,50 @@ solve_spiro(spiro_seg *s, int n)
 #ifdef VERBOSE
     printf("nmat=%d, alloc=%d, cyclic=%d, n=%d, nseg=%d\n", nmat, n_alloc, cyclic, n, nseg);
 #endif
+
     /* arena holds m/v/perm/jinca: fewer malloc objects */
     /* per contour with widest-aligned members in front */
     sz = (size_t)(n_alloc * (sizeof(bandmat) + /* m */ \
 			     sizeof(double)  + /* v */ \
-			     sizeof(int)) + /* perm 320 =16*20 (4bytes) */ \
-		  nseg    *  sizeof(int));  /* jinca */
-    if ((arena = (char *)malloc(sz)) != NULL) {
-	m = (bandmat *)(arena);
-	v = (double *)((char *)(m) + (n_alloc * sizeof(bandmat)));
-	perm  = (int *)((char *)(v) + (n_alloc * sizeof(double)));
-	jinca = (int *)((char *)(perm) + (n_alloc * sizeof(int)));
+			     sizeof(int)) + /* perm */ \
+		  nseg    *  sizeof(int) + /* jinca */ \
+		  4       *  sizeof(double)); /* align16 */
+    if ((arena = (char *)malloc(sz)) == NULL) {
 #ifdef VERBOSE
-	printf("sizes {m->v=%d, v->perm=%d, perm->jinca=%d, nseg=%d}\n", \
+	fprintf(stderr, "ERROR: LibSpiro: failed to alloc memory.\n");
+#endif
+	goto solve_spiroerr0;
+    }
+    m = (bandmat *)(arena);
+    v = (double *)((char *)(m) + (n_alloc * sizeof(bandmat)));
+    i = (n_alloc + 1) & -2; /* align16 perm */
+    perm  = (int *)((char *)(v) + (i * sizeof(double)));
+    i = (n_alloc + 3) & -4; /* align16 jinca */
+    jinca = (int *)((char *)(perm) + (i * sizeof(int)));
+    nmat = count_vec(s, jinca, nseg);
+#ifdef VERBOSE
+    printf("sizes {m->v=%d, v->perm=%d, perm->jinca=%d, nmat=%d}\n", \
 		(int)((char *)(v)-(char *)(m)), \
 		(int)((char *)(perm)-(char *)(v)), \
 		(int)((char *)(jinca)-(char *)(perm)), nseg);
-	printf("pointers {arena=%p m=%p v=%p perm=%p jinca=%p sz=%zu}\n", \
+    printf("pointers {arena=%p m=%p v=%p perm=%p jinca=%p sz=%zu}\n", \
 		(void *)arena, (void *)m, (void *)v, (void *)perm, (void *)jinca, sz);
 #endif
-	nmat = count_vec(s, jinca, nseg);
 
-	for (i=0; i < 60; i++) {
-	    /* ideally, this converges on the first try */
-	    norm = spiro_iter(s, m, perm, v, jinca, nseg, cyclic, nmat);
-	    if (IS_FINITE(norm)==0) break;
+    for (i=0; i < 60; i++) {
+	/* ideally, this contour converges on first try */
+	norm = spiro_iter(s, m, perm, v, jinca, nseg, cyclic, nmat);
+	if (IS_FINITE(norm)==0) break;
 #ifdef VERBOSE
-	    printf("iteration #%d, %% norm = %g\n", i, norm);
+	printf("iteration #%d, %% norm = %g\n", i, norm);
 #endif
-	    if (norm < 1e-12) { converged = 1; break; }
-	}
-	free(arena);
-#ifdef VERBOSE
-	if (converged==0)
-	    fprintf(stderr, "ERROR: LibSpiro: failed to converge after %d attempts to converge.\n", i);
-    } else {
-	fprintf(stderr, "ERROR: LibSpiro: failed to alloc memory.\n");
-#endif
+	if (norm < 1e-12) { converged = 1; break; }
     }
+    free(arena);
+#ifdef VERBOSE
+    if (converged==0)
+	fprintf(stderr, "ERROR: LibSpiro: failed to converge after %d attempts to converge.\n", i);
+#endif
 
 solve_spiroerr0:
     if (z >= 0) s[z].ty = 'z';
@@ -1209,8 +1329,8 @@ spiro_seg_to_bpath(const double ks[4],
 		   double x0, double y0, double x1, double y1,
 		   bezctx *bc, int depth)
 {
-    double di[8], dm[6];
-    set_dm_to_1(dm);
+    double di[8], dm[10];
+    set_dm_to_1(dm, SPIRO_RETRO_VER1);
     di[1] = 0.0005 * 500; /* assume size in range {0..1000} */
     set_di_to_x1y1(di, dm, x1, y1);
     spiro_seg_to_bpath1(ks, dm, di, x0, y0, x1, y1, bc, SPIRO_RETRO_VER1, 0, depth);
@@ -1305,9 +1425,7 @@ run_spiro0(const spiro_cp *src, double *dm, int ncq, int n)
 
     if (src==NULL || n <= 0 || ncq < 0) return 0;
 
-    if ((ncq & SPIRO_RETRO_VER1)) set_dm_to_1(dm); else dm[0] = -1.;
-
-    s = setup_path0(src, dm, n);
+    s = setup_path0(src, dm, ncq, n);
     if (s) {
 	if (solve_spiro(s, n)) return s;
 	free(s);
@@ -1320,7 +1438,7 @@ LS_DLL_EXPORT
 spiro_seg *
 run_spiro(const spiro_cp *src, int n)
 {
-    double dm[6];
+    double dm[10];
     return run_spiro0(src, dm, SPIRO_RETRO_VER1, n);
 }
 
@@ -1367,7 +1485,7 @@ spiro_to_bpath0(const spiro_cp *src, const spiro_seg *s,
     }
     x1 -= x0; y1 -= y0;
     di[1] = (x1 >= y1) ? x1: y1;
-    di[1] *= 0.0005;
+    di[1] *= dm[3];
 
     di[0] = 1.; /* default cubic to bezier bend */
 
@@ -1426,8 +1544,8 @@ LS_DLL_EXPORT
 void
 spiro_to_bpath(const spiro_seg *s, int n, bezctx *bc)
 {
-    double dm[6];
-    set_dm_to_1(dm);
+    double dm[10];
+    set_dm_to_1(dm, SPIRO_RETRO_VER1);
     spiro_to_bpath0(NULL, s, dm, SPIRO_RETRO_VER1, n, bc);
 }
 

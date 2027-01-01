@@ -88,6 +88,19 @@ extern int SpiroCPsToBezier2(spiro_cp *spiros,int n,int ncq,int isclosed,bezctx 
 ls_bezctx *new_ls_bezctx(int max, int ncq);
 void free_ls_bezctx(ls_bezctx *bd);
 
+/* With libspiro-20261231 or higher, input value cp(x,y) limits are */
+/* within -FLT_MAX/100..FLT_MAX/100 and no duplicate knots allowed. */
+/* Input filtering is on by default to avoid cp(x,y) garbage input. */
+/* Input filtering can be turned-off using SPIRO_DISABLE_FILTER_IN. */
+#define SPIRO_DISABLE_FILTER_IN	0x0040
+
+/* libspiro's default behaviour is to expect 5 digits of precision. */
+/* The default is fine for fonts, small images, and short contours. */
+/* libspiro-20261231 or higher can be made aware to use more digits */
+/* of precision if you enable this ncq SPIRO_DOUBLE_PRECISION flag. */
+/* Enabling this flag allows for larger images and longer contours. */
+#define SPIRO_DOUBLE_PRECISION	0x0080
+
 #ifdef __cplusplus
 }
 #endif
