@@ -129,6 +129,7 @@ AC_ARG_ENABLE([sincos],AS_HELP_STRING([--enable-sincos],[Use sincos() instead of
    esac],[fsincos=no])
 if test x"${fsincos}" = xyes; then
   AC_CHECK_FUNCS([sincos], ,[AC_MSG_FAILURE([ERROR: sincos() requested but not found.],[1])])
+else
   AC_DEFINE(WANT_SIN_COS,[1],[Use separate sin(),cos() instead of sincos().])
 fi
 
